@@ -2,10 +2,12 @@
   "domain": "marketplace_private",
   "name": "Marketplace Private Repos",
   "codeowners": ["@ikonst"],
+  "config_flow": true,
   "dependencies": ["marketplace"],
   "documentation": "https://github.com/ikonst/ha-marketplace-private",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/ikonst/ha-marketplace-private/issues",
-  "version": "0.1.0"
+  "single_config_entry": true,
+  "version": "0.2.0"
 }

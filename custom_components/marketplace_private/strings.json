@@ -1,0 +1,28 @@
+{
+  "config": {
+    "abort": {
+      "reconfigure_successful": "GitHub token updated and Marketplace reloaded.",
+      "single_instance_allowed": "Already configured. Use Reconfigure to update the token."
+    },
+    "error": {
+      "cannot_connect": "Could not reach GitHub to validate the token.",
+      "invalid_auth": "GitHub rejected this token."
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "token": "GitHub personal access token"
+        },
+        "description": "Enter a new GitHub Personal Access Token (fine-grained PAT with Contents: Read-only, or classic PAT with repo scope). Marketplace will reload automatically.",
+        "title": "Update GitHub token"
+      },
+      "user": {
+        "data": {
+          "token": "GitHub personal access token"
+        },
+        "description": "Enter a GitHub Personal Access Token with read access to your private repositories (fine-grained PAT with Contents: Read-only and Metadata: Read-only, or classic PAT with repo scope).",
+        "title": "Configure Marketplace Private Repos"
+      }
+    }
+  }
+}

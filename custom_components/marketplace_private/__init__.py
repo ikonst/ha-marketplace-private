@@ -1,36 +1,27 @@
-"""Inject a GitHub PAT and raw download auth into Home Assistant Marketplace."""
+"""Inject a UI-configured GitHub PAT and raw download auth into Home Assistant Marketplace."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from aiogithubapi import GitHubAPI
-import probatio
 
 from homeassistant.components.marketplace import base as marketplace_base
 from homeassistant.components.marketplace.const import (
     CLIENT_NAME,
     DOMAIN as MARKETPLACE_DOMAIN,
 )
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_TOKEN
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.typing import ConfigType
 
-DOMAIN = "marketplace_private"
+from .const import DOMAIN
 
-CONFIG_SCHEMA = probatio.Schema(
-    {
-        DOMAIN: probatio.Schema(
-            {
-                probatio.Required(CONF_TOKEN): cv.string,
-            }
-        )
-    },
-    extra=probatio.ALLOW_EXTRA,
-)
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 _PATCHED = False
+_ACTIVE_TOKEN: str | None = None
 
 
 class _AuthRawSession:
@@ -42,7 +33,8 @@ class _AuthRawSession:
 
     def get(self, url: str, *args: Any, **kwargs: Any) -> Any:
         if (
-            (token := self._manager.configuration.token)
+            _ACTIVE_TOKEN
+            and (token := self._manager.configuration.token)
             and isinstance(url, str)
             and url.startswith("https://raw.githubusercontent.com/")
         ):
@@ -55,42 +47,72 @@ class _AuthRawSession:
         return getattr(self._session, name)
 
 
-def _apply(manager: marketplace_base.MarketplaceManager, token: str) -> None:
+def _apply(manager: marketplace_base.MarketplaceManager) -> None:
+    if not _ACTIVE_TOKEN:
+        return
+
     if manager.configuration.profile.uses_github_account:
-        manager.configuration.token = token
+        manager.configuration.token = _ACTIVE_TOKEN
         raw_session = (
             manager.session._session
             if isinstance(manager.session, _AuthRawSession)
             else manager.session
         )
         manager.githubapi = GitHubAPI(
-            token=token,
+            token=_ACTIVE_TOKEN,
             session=raw_session,
             client_name=CLIENT_NAME,
             base_url=manager.configuration.profile.api,
         )
+
     if not isinstance(manager.session, _AuthRawSession):
         manager.session = _AuthRawSession(manager)  # type: ignore[assignment]
 
 
-async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Patch Marketplace to use the configured PAT for API and raw downloads."""
+def _install_hook() -> None:
     global _PATCHED
-    token: str = config[DOMAIN][CONF_TOKEN]
+    if _PATCHED:
+        return
+    _PATCHED = True
 
-    if not _PATCHED:
-        _PATCHED = True
-        orig_init = marketplace_base.MarketplaceManager.__init__
+    orig_init = marketplace_base.MarketplaceManager.__init__
 
-        def _patched_init(
-            self: marketplace_base.MarketplaceManager, *args: Any, **kwargs: Any
-        ) -> None:
-            orig_init(self, *args, **kwargs)
-            _apply(self, token)
+    def _patched_init(
+        self: marketplace_base.MarketplaceManager, *args: Any, **kwargs: Any
+    ) -> None:
+        orig_init(self, *args, **kwargs)
+        _apply(self)
 
-        marketplace_base.MarketplaceManager.__init__ = _patched_init  # type: ignore[method-assign]
+    marketplace_base.MarketplaceManager.__init__ = _patched_init  # type: ignore[method-assign]
 
-    for entry in hass.config_entries.async_loaded_entries(MARKETPLACE_DOMAIN):
-        _apply(entry.runtime_data, token)
+
+def _schedule_marketplace_reload(hass: HomeAssistant) -> None:
+    for entry in hass.config_entries.async_entries(MARKETPLACE_DOMAIN):
+        if entry.disabled_by is None:
+            hass.config_entries.async_schedule_reload(entry.entry_id)
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Apply the configured PAT to Marketplace."""
+    global _ACTIVE_TOKEN
+    _ACTIVE_TOKEN = entry.data[CONF_TOKEN]
+    _install_hook()
+
+    if hass.state is CoreState.running:
+        _schedule_marketplace_reload(hass)
+    else:
+        for mp_entry in hass.config_entries.async_loaded_entries(MARKETPLACE_DOMAIN):
+            _apply(mp_entry.runtime_data)
+
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Remove the PAT override and reload Marketplace if running."""
+    global _ACTIVE_TOKEN
+    _ACTIVE_TOKEN = None
+
+    if hass.state is CoreState.running:
+        _schedule_marketplace_reload(hass)
 
     return True

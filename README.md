@@ -4,8 +4,9 @@ A minimal Home Assistant custom integration that monkey-patches the built-in **M
 
 ## What it does
 
-1. **Injects a GitHub Personal Access Token (PAT)** into `MarketplaceManager` (`configuration.token` and `githubapi`) so Marketplace's GitHub API calls can access your private repositories—no OAuth device flow or manual `.storage/core.config_entries` edits required.
+1. **Injects a UI-configured GitHub Personal Access Token (PAT)** into `MarketplaceManager` (`configuration.token` and `githubapi`) so Marketplace's GitHub API calls can access your private repositories—no OAuth device flow or manual `.storage/core.config_entries` edits required.
 2. **Authenticates `raw.githubusercontent.com` downloads** by sending `Authorization: Bearer <token>` on raw file requests (READMEs, versioned `hacs.json` checks, and tree-based file installs).
+3. **Runtime configuration & rotation:** Add, update (via **Reconfigure**), disable, or remove the PAT from the Home Assistant UI at runtime—Marketplace reloads automatically with no HA restart needed.
 
 The token is only applied when Marketplace is using the default GitHub download profile (`uses_github_account=True`) and is only sent to `https://api.github.com` and `https://raw.githubusercontent.com/`.
 
@@ -26,24 +27,17 @@ Create a fine-grained PAT with read-only access to the private repositories you 
 
 ### 2. Install the custom integration
 
-Copy `custom_components/marketplace_private` into your Home Assistant `/config/custom_components/` directory.
+Copy `custom_components/marketplace_private` into your Home Assistant `/config/custom_components/` directory and restart Home Assistant once so it discovers the integration.
 
-### 3. Configure Home Assistant
+### 3. Configure via the UI
 
-Add to `/config/configuration.yaml`:
+1. Go to **Settings → Devices & services → Add integration** and search for **Marketplace Private Repos**.
+2. Paste your GitHub PAT and submit (it is validated against GitHub's API and reloads Marketplace automatically).
+3. Add your private repos via **Settings → Marketplace → Add from link** (each custom repo still needs a valid `hacs.json`).
 
-```yaml
-marketplace_private:
-  token: !secret marketplace_github_pat
-```
+### Rotating the token later
 
-And add your token to `/config/secrets.yaml`:
-
-```yaml
-marketplace_github_pat: "github_pat_..."
-```
-
-Restart Home Assistant. You can now add your private repos via **Settings → Marketplace → Add from link** (each custom repo still needs a valid `hacs.json`).
+Go to **Settings → Devices & services → Marketplace Private Repos → ⋮ → Reconfigure**, paste the new token, and submit—no restart required.
 
 ## Limitations
 
