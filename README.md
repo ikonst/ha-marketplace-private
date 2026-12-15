@@ -4,7 +4,9 @@ Lets Home Assistant's built-in Marketplace (2026.11+) access your private GitHub
 
 ## Install
 
-1. Copy `custom_components/marketplace_private` into `/config/custom_components/` and restart Home Assistant.
+[![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ikonst&repository=ha-marketplace-private&category=integration)
+
+1. Install via the button above (or copy `custom_components/marketplace_private` into `/config/custom_components/`) and restart Home Assistant.
 2. Create a [fine-grained GitHub PAT](https://github.com/settings/personal-access-tokens/new?contents=read&metadata=read) with **Contents: Read-only** (and **Metadata: Read-only**) on the private repos you want to use. A classic PAT with `repo` scope also works.
 3. Go to **Settings → Devices & services → Add integration**, add **Marketplace Private Repos**, and paste your token.
 4. Add your private repos via **Settings → Marketplace → Add from link**. Each repo still needs a `hacs.json` in its root.
