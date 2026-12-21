@@ -20,6 +20,13 @@ from homeassistant.helpers.selector import (
 
 from .const import DOMAIN
 
+GITHUB_PAT_URL = (
+    "https://github.com/settings/personal-access-tokens/new"
+    "?name=Home+Assistant+Marketplace"
+    "&contents=read"
+    "&metadata=read"
+)
+
 TOKEN_SCHEMA = probatio.Schema(
     {
         probatio.Required(CONF_TOKEN): TextSelector(
@@ -73,6 +80,7 @@ class MarketplacePrivateConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=TOKEN_SCHEMA,
             errors=errors,
+            description_placeholders={"pat_url": GITHUB_PAT_URL},
         )
 
     async def async_step_reconfigure(
@@ -95,4 +103,5 @@ class MarketplacePrivateConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reconfigure",
             data_schema=TOKEN_SCHEMA,
             errors=errors,
+            description_placeholders={"pat_url": GITHUB_PAT_URL},
         )

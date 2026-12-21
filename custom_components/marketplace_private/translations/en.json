@@ -13,14 +13,14 @@
         "data": {
           "token": "GitHub personal access token"
         },
-        "description": "Enter a new GitHub Personal Access Token (fine-grained PAT with Contents: Read-only, or classic PAT with repo scope). Marketplace will reload automatically.",
+        "description": "Need a new token? [Create one on GitHub]({pat_url})\n\nOn GitHub:\n1. Under **Repository access**, pick **Only select repositories** (or **All repositories**).\n2. Click **Generate token** and paste it below. Marketplace will reload automatically.",
         "title": "Update GitHub token"
       },
       "user": {
         "data": {
           "token": "GitHub personal access token"
         },
-        "description": "Enter a GitHub Personal Access Token with read access to your private repositories (fine-grained PAT with Contents: Read-only and Metadata: Read-only, or classic PAT with repo scope).",
+        "description": "Need a token? [Create one on GitHub]({pat_url})\n\nOn GitHub:\n1. Under **Repository access**, pick **Only select repositories** (or **All repositories**).\n2. Click **Generate token** and paste it below.",
         "title": "Configure Marketplace Private Repos"
       }
     }
